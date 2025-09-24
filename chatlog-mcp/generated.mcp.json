@@ -1,0 +1,134 @@
+{
+  "name": "Generated MCP",
+  "description": "Auto-generated Model Control Protocol from OpenAPI",
+  "version": "1.0.0",
+  "metadata": {
+    "generatedAt": "2025-09-20T12:47:00.241Z",
+    "source": "OpenAPI 3.0",
+    "sourceFile": "chatlog-openapi.yaml"
+  },
+  "promptTemplate": {
+    "language": "en",
+    "style": "instructive",
+    "format": "plain",
+    "prefix": "You are an agent controlling an API. Here are the available actions:\n"
+  },
+  "actions": [
+    {
+      "action": "healthCheck",
+      "method": "GET",
+      "path": "/health",
+      "description": "健康检查",
+      "params": {}
+    },
+    {
+      "action": "queryChatLog",
+      "method": "POST",
+      "path": "/api/v1/chat_log",
+      "description": "聊天记录查询",
+      "params": {
+        "talker": "string",
+        "time": "string",
+        "sender": "string",
+        "keyword": "string",
+        "type": "array",
+        "limit": "integer",
+        "offset": "integer"
+      }
+    },
+    {
+      "action": "getContactList",
+      "method": "GET",
+      "path": "/api/v1/contact",
+      "description": "联系人列表",
+      "params": {
+        "keyword": "string",
+        "limit": "integer",
+        "offset": "integer"
+      }
+    },
+    {
+      "action": "getChatroomList",
+      "method": "GET",
+      "path": "/api/v1/chatroom",
+      "description": "群聊列表",
+      "params": {
+        "keyword": "string",
+        "limit": "integer",
+        "offset": "integer"
+      }
+    },
+    {
+      "action": "getSessionList",
+      "method": "GET",
+      "path": "/api/v1/session",
+      "description": "会话列表",
+      "params": {
+        "limit": "integer",
+        "offset": "integer"
+      }
+    },
+    {
+      "action": "getImage",
+      "method": "GET",
+      "path": "/image/{id}",
+      "description": "获取图片",
+      "params": {
+        "id": "string",
+        "info": "boolean"
+      }
+    },
+    {
+      "action": "getVoice",
+      "method": "GET",
+      "path": "/voice/{id}",
+      "description": "获取语音",
+      "params": {
+        "id": "string"
+      }
+    },
+    {
+      "action": "getVideo",
+      "method": "GET",
+      "path": "/video/{id}",
+      "description": "获取视频",
+      "params": {
+        "id": "string",
+        "info": "boolean"
+      }
+    },
+    {
+      "action": "getFile",
+      "method": "GET",
+      "path": "/file/{id}",
+      "description": "获取文件",
+      "params": {
+        "id": "string",
+        "info": "boolean"
+      }
+    },
+    {
+      "action": "accessDataFile",
+      "method": "GET",
+      "path": "/data/{path}",
+      "description": "直接访问数据文件",
+      "params": {
+        "path": "string"
+      }
+    }
+  ],
+  "stateSchema": {
+    "description": "健康检查",
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "example": "ok"
+      }
+    },
+    "example": {
+      "status": "ok"
+    }
+  },
+  "examples": []
+}

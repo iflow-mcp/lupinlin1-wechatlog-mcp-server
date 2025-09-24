@@ -1,0 +1,856 @@
+openapi: 3.0.3
+info:
+  title: Chatlog API
+  version: v2.1.0
+  description: |
+    微信聊天记录查询和多媒体访问API
+    
+    Chatlog 是一个强大的聊天记录工具，专门用于从本地数据库文件中获取微信聊天数据。
+    支持 Windows/macOS 系统，兼容微信 3.x/4.x 版本。
+    
+    ## 主要功能
+    - 聊天记录查询和搜索
+    - 联系人和群聊管理
+    - 多媒体内容访问（图片、语音、视频、文件）
+    - 会话列表管理
+    
+    ## 认证说明
+    此API目前无需认证，默认运行在本地环境。
+    
+    ## 多媒体文件访问说明
+    **重要：所有多媒体获取工具现在返回URL地址，而不是直接的文件内容**
+    
+    ### 使用流程
+    1. 从聊天记录查询中获取多媒体消息
+    2. 提取消息中的ID（图片、视频、文件）或直接路径
+    3. 调用对应的获取工具获取下载URL
+    4. 使用返回的URL进行HTTP下载
+    
+    ### ID提取示例
+    - 图片：`![图片](http://127.0.0.1:5030/image/17c99fd30d5091ed40df59016f56278d,msg/attach/...)` → ID: `17c99fd30d5091ed40df59016f56278d`
+    - 语音：`[语音](http://127.0.0.1:5030/voice/1049993327970549587)` → ID: `1049993327970549587`
+    - 视频：`![视频](http://127.0.0.1:5030/video/859ba6155f259eba4fcbb83c199071b6,msg/video/...)` → ID: `859ba6155f259eba4fcbb83c199071b6`
+    - 文件：`[文件|文档.docx](http://127.0.0.1:5030/file/2f1f1f44dcfae02b58c5421d84557f8c)` → ID: `2f1f1f44dcfae02b58c5421d84557f8c`
+    
+    ### 文件格式说明
+    - 图片：通常是 .dat 格式（实际为JPEG），可直接用图片查看器打开
+    - 语音：已转换为 MP3 格式，兼容所有播放器
+    - 视频：MP4 格式，可直接播放
+    - 文件：保持原始格式（PDF、DOCX、PPTX、XLSX等）
+  contact:
+    name: Chatlog Project
+    url: https://github.com/sjzar/chatlog
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://127.0.0.1:5030
+    description: 本地开发服务器
+
+tags:
+  - name: health
+    description: 系统健康检查
+  - name: chat
+    description: 聊天记录相关操作
+  - name: contacts
+    description: 联系人管理
+  - name: media
+    description: 多媒体内容访问
+
+paths:
+  /health:
+    get:
+      tags: [health]
+      summary: 健康检查
+      description: 检查Chatlog服务的运行状态
+      operationId: healthCheck
+      responses:
+        200:
+          description: 服务正常运行
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "ok"
+              example:
+                status: "ok"
+        503:
+          description: 服务不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/v1/chat_log:
+    post:
+      tags: [chat]
+      summary: 聊天记录查询
+      description: |
+        查询指定联系人或群聊的聊天记录。支持时间范围筛选、关键词搜索、消息类型过滤等功能。
+        
+        ## 时间格式支持
+        - 今天: "today"
+        - 昨天: "yesterday" 
+        - 最近N天: "last_N_days" (如 "last_7_days")
+        - 本周: "this_week"
+        - 上周: "last_week"
+        - 本月: "this_month"
+        - 上月: "last_month"
+        - 具体日期: "2025-09-20"
+        - 日期范围: "2025-09-15 to 2025-09-20"
+        - 时间戳范围: "1726787654 to 1726874054"
+        
+        ## 消息类型
+        - 1: 文本消息
+        - 3: 图片消息
+        - 34: 语音消息
+        - 43: 视频消息
+        - 49: 文件消息
+      operationId: queryChatLog
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [talker, time]
+              properties:
+                talker:
+                  type: string
+                  description: 聊天对象标识符（wxid、群聊ID、备注名、昵称等）
+                  example: "filehelper"
+                time:
+                  type: string
+                  description: 时间范围
+                  example: "today"
+                sender:
+                  type: string
+                  description: 群聊中的消息发送者（可选）
+                  example: "wxid_user123"
+                keyword:
+                  type: string
+                  description: 搜索关键词
+                  example: "会议"
+                type:
+                  type: array
+                  items:
+                    type: integer
+                  description: 消息类型过滤（1=文本，3=图片，34=语音，43=视频，49=文件）
+                  example: [1, 3]
+                limit:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000
+                  default: 100
+                  description: 返回记录数量限制
+                offset:
+                  type: integer
+                  minimum: 0
+                  default: 0
+                  description: 分页偏移量
+            example:
+              talker: "filehelper"
+              time: "today"
+              type: [3, 34, 43, 49]
+              limit: 50
+      responses:
+        200:
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ChatMessage'
+                  total:
+                    type: integer
+                    description: 总消息数量
+                  has_more:
+                    type: boolean
+                    description: 是否还有更多数据
+        400:
+          description: 请求参数错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        500:
+          description: 服务器内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/v1/contact:
+    get:
+      tags: [contacts]
+      summary: 联系人列表
+      description: 获取联系人列表，支持关键词搜索
+      operationId: getContactList
+      parameters:
+        - name: keyword
+          in: query
+          description: 搜索关键词（姓名、备注名、ID等）
+          schema:
+            type: string
+          example: "张三"
+        - name: limit
+          in: query
+          description: 返回数量限制
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 100
+        - name: offset
+          in: query
+          description: 分页偏移量
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        200:
+          description: 查询成功
+          content:
+            text/csv:
+              schema:
+                type: string
+                description: CSV格式的联系人列表
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Contact'
+        400:
+          description: 请求参数错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/v1/chatroom:
+    get:
+      tags: [contacts]
+      summary: 群聊列表
+      description: 获取群聊列表，支持关键词搜索
+      operationId: getChatroomList
+      parameters:
+        - name: keyword
+          in: query
+          description: 搜索关键词（群名称、群ID等）
+          schema:
+            type: string
+          example: "工作群"
+        - name: limit
+          in: query
+          description: 返回数量限制
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 100
+        - name: offset
+          in: query
+          description: 分页偏移量
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        200:
+          description: 查询成功
+          content:
+            text/csv:
+              schema:
+                type: string
+                description: CSV格式的群聊列表
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Chatroom'
+
+  /api/v1/session:
+    get:
+      tags: [chat]
+      summary: 会话列表
+      description: 获取最近会话列表
+      operationId: getSessionList
+      parameters:
+        - name: limit
+          in: query
+          description: 返回数量限制
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 50
+        - name: offset
+          in: query
+          description: 分页偏移量
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        200:
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Session'
+
+  /image/{id}:
+    get:
+      tags: [media]
+      summary: |
+        根据图片ID获取图片文件的下载URL。此接口返回可用于下载图片的URL地址。
+        
+        ## ID获取方式
+        从聊天记录中的图片消息中提取ID：
+        1. 从聊天记录查询结果中找到图片消息
+        2. 图片消息格式：`![图片](http://127.0.0.1:5030/image/{id},{path})`
+        3. 提取 `{id}` 部分（第一个逗号前的内容）
+        
+        ## 使用方法
+        1. 调用此接口获取图片下载URL
+        2. 使用返回的URL进行HTTP GET请求下载图片
+        3. 图片文件通常是 .dat 格式，实际是JPEG图片
+        
+        ## 重要说明
+        - 此接口返回URL，不直接返回文件内容
+        - 实际文件可能需要使用info参数获取真实路径
+        - .dat文件是微信加密的图片文件，可直接用图片查看器打开
+        
+        ## 响应行为
+        - 返回包含下载URL的JSON对象
+        - 支持info参数获取图片元数据信息
+      operationId: getImage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 图片ID（从聊天记录中的contents.path字段提取）
+          schema:
+            type: string
+          example: "595f549d393e960a64b9a4883a6dd1fe"
+        - name: info
+          in: query
+          description: 是否获取图片信息而不是图片本身
+          schema:
+            type: boolean
+            default: false
+      responses:
+        200:
+          description: 图片文件（当使用info参数时返回图片信息）
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaInfo'
+        302:
+          description: 重定向到实际图片文件位置
+          headers:
+            Location:
+              description: 图片文件的实际路径
+              schema:
+                type: string
+        404:
+          description: 图片不存在
+          content:
+            application/json:
+              schema:
+                type: string
+                example: "media not found"
+
+  /voice/{id}:
+    get:
+      tags: [media]
+      summary: |
+        根据语音ID获取语音文件的下载URL。此接口返回可用于下载语音的URL地址。
+        
+        ## ID获取方式
+        从聊天记录中的语音消息中提取ID：
+        1. 从聊天记录查询结果中找到语音消息
+        2. 语音消息格式：`[语音](http://127.0.0.1:5030/voice/{id})`
+        3. 提取 `{id}` 部分
+        
+        ## 使用方法
+        1. 调用此接口获取语音下载URL
+        2. 使用返回的URL进行HTTP GET请求下载语音
+        3. 语音文件为MP3格式，可直接播放
+        
+        ## 重要说明
+        - 此接口返回URL，不直接返回音频内容
+        - 微信语音已自动从SILK格式转换为MP3格式
+        - MP3格式兼容所有主流音频播放器
+        
+        ## 响应行为
+        - 返回包含下载URL的JSON对象
+        - URL指向转换后的MP3文件
+      operationId: getVoice
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 语音ID（从聊天记录中的contents.voice字段获取）
+          schema:
+            type: string
+          example: "1049993327970549587"
+      responses:
+        200:
+          description: MP3语音文件
+          content:
+            audio/mp3:
+              schema:
+                type: string
+                format: binary
+        404:
+          description: 语音文件不存在
+          content:
+            application/json:
+              schema:
+                type: string
+                example: "media not found"
+
+  /video/{id}:
+    get:
+      tags: [media]
+      summary: 获取视频下载URL
+      description: |
+        根据视频ID获取视频文件的下载URL。此接口返回可用于下载视频的URL地址。
+        
+        ## ID获取方式
+        从聊天记录中的视频消息中提取ID：
+        1. 从聊天记录查询结果中找到视频消息
+        2. 视频消息格式：`![视频](http://127.0.0.1:5030/video/{id},{path})`
+        3. 提取 `{id}` 部分（第一个逗号前的内容）
+        
+        ## 使用方法
+        1. 调用此接口获取视频下载URL
+        2. 使用返回的URL进行HTTP GET请求下载视频
+        3. 使用info参数获取视频元数据和真实文件路径
+        4. 视频文件为MP4格式，可直接播放
+        
+        ## 重要说明
+        - 此接口返回URL，不直接返回视频内容
+        - 建议先使用info=true参数获取视频信息
+        - 实际下载时可能需要使用真实文件路径
+        - 支持info参数获取视频元数据（分辨率、时长等）
+        
+        ## 响应行为
+        - 返回包含下载URL的JSON对象
+        - info参数返回视频元数据信息
+      operationId: getVideo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 视频ID（从聊天记录中的contents.path字段提取）
+          schema:
+            type: string
+          example: "0ca5deec7e12e31c181f90739b36adf8"
+        - name: info
+          in: query
+          description: 是否获取视频信息而不是视频本身
+          schema:
+            type: boolean
+            default: false
+      responses:
+        200:
+          description: 视频文件
+          content:
+            video/mp4:
+              schema:
+                type: string
+                format: binary
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaInfo'
+        302:
+          description: 重定向到实际视频文件位置
+          headers:
+            Location:
+              description: 视频文件的实际路径
+              schema:
+                type: string
+        404:
+          description: 视频不存在
+          content:
+            application/json:
+              schema:
+                type: string
+                example: "media not found"
+
+  /file/{id}:
+    get:
+      tags: [media]
+      summary: 获取文件下载URL
+      description: |
+        根据文件MD5获取文件的下载URL。此接口返回可用于下载各种类型文件的URL地址。
+        
+        ## ID获取方式
+        从聊天记录中的文件消息中提取ID：
+        1. 从聊天记录查询结果中找到文件消息
+        2. 文件消息格式：`[文件|{filename}](http://127.0.0.1:5030/file/{id})`
+        3. 提取 `{id}` 部分
+        4. ID通常是文件的MD5哈希值
+        
+        ## 使用方法
+        1. 调用此接口获取文件下载URL
+        2. 使用返回的URL进行HTTP GET请求下载文件
+        3. 使用info参数获取文件元数据和真实文件路径
+        4. 文件保持原始格式（PDF、DOCX、PPTX、XLSX等）
+        
+        ## 重要说明
+        - 此接口返回URL，不直接返回文件内容
+        - 建议先使用info=true参数获取文件信息
+        - 支持各种文件格式：文档、表格、演示文稿、压缩包等
+        - 文件名可能包含中文，下载时注意URL编码
+        
+        ## 响应行为
+        - 返回包含下载URL的JSON对象
+        - info参数返回文件元数据（文件名、大小、类型等）
+        - 支持各种文件格式（Office文档、PDF、压缩包等）
+        - 保持原始文件名和扩展名
+      operationId: getFile
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: 文件MD5（从聊天记录中的contents.md5字段获取）
+          schema:
+            type: string
+          example: "2f1f1f44dcfae02b58c5421d84557f8c"
+        - name: info
+          in: query
+          description: 是否获取文件信息而不是文件本身
+          schema:
+            type: boolean
+            default: false
+      responses:
+        200:
+          description: 文件内容
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaInfo'
+        302:
+          description: 重定向到实际文件位置
+          headers:
+            Location:
+              description: 文件的实际路径
+              schema:
+                type: string
+        404:
+          description: 文件不存在
+          content:
+            application/json:
+              schema:
+                type: string
+                example: "media not found"
+
+  /data/{path}:
+    get:
+      tags: [media]
+      summary: 获取数据文件直接访问URL
+      description: |
+        基于数据目录的相对路径获取文件直接访问URL。此接口提供绕过ID查询的直接文件访问方式。
+        
+        ## 路径获取方式
+        从其他工具的info参数响应中获取真实路径：
+        1. 先调用getImage/getVideo/getFile的info=true参数
+        2. 从响应中提取真实文件路径
+        3. 使用该路径调用此接口
+        
+        ## 使用方法
+        1. 从其他工具的info响应获取真实文件路径
+        2. 调用此接口获取直接访问URL
+        3. 使用返回的URL直接下载文件
+        
+        ## 路径格式
+        - 图片：msg/attach/{user_id}/{date}/Img/{filename}.dat
+        - 视频：msg/video/{date}/{filename}.mp4
+        - 语音：msg/voice/{date}/{filename}.mp3（通常不需要使用此方式）
+        - 文件：msg/file/{date}/{filename}.{ext}
+        
+        ## 重要说明
+        - 此接口提供最直接的文件访问方式
+        - 绕过ID映射，直接按路径访问
+        - 自动处理文件解密和格式转换
+        - 路径区分大小写，必须完全匹配
+        
+        ## 响应行为
+        - 返回包含直接访问URL的JSON对象
+        - URL指向文件的精确位置
+      operationId: accessDataFile
+      parameters:
+        - name: path
+          in: path
+          required: true
+          description: 数据文件的相对路径
+          schema:
+            type: string
+          example: "msg/attach/bfb7cf778010843efc568c992e256995/2025-08/Img/595f549d393e960a64b9a4883a6dd1fe.dat"
+      responses:
+        200:
+          description: 文件内容
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+            image/*:
+              schema:
+                type: string
+                format: binary
+            video/*:
+              schema:
+                type: string
+                format: binary
+            audio/*:
+              schema:
+                type: string
+                format: binary
+        404:
+          description: 文件不存在
+          content:
+            application/json:
+              schema:
+                type: string
+                example: "file not found"
+
+components:
+  schemas:
+    ChatMessage:
+      type: object
+      description: 聊天消息对象
+      properties:
+        local_id:
+          type: integer
+          description: 本地消息ID
+          example: 2147483647
+        talker:
+          type: string
+          description: 聊天对象标识符
+          example: "filehelper"
+        sender:
+          type: string
+          description: 消息发送者标识符
+          example: "wxid_user123456"
+        timestamp:
+          type: integer
+          description: 消息时间戳
+          example: 1726787654
+        createtime:
+          type: integer
+          description: 消息创建时间
+          example: 1726787654
+        sequence:
+          type: integer
+          description: 消息序列号
+          example: 123456789
+        status:
+          type: integer
+          description: 消息状态
+          example: 2
+        type:
+          type: integer
+          description: 消息类型（1=文本，3=图片，34=语音，43=视频，49=文件）
+          example: 3
+        subtype:
+          type: integer
+          description: 消息子类型
+          example: 0
+        is_sender:
+          type: integer
+          description: 是否为发送者（1=是，0=否）
+          example: 1
+        roomname:
+          type: string
+          description: 群聊房间名（私聊时为空）
+          example: ""
+        content:
+          type: string
+          description: 消息显示内容
+          example: "img"
+        contents:
+          type: object
+          description: 结构化消息内容
+          additionalProperties: true
+          example:
+            path: "/data/msg/attach/.../595f549d393e960a64b9a4883a6dd1fe.dat"
+            type: "jpg"
+
+    Contact:
+      type: object
+      description: 联系人信息
+      properties:
+        wxid:
+          type: string
+          description: 微信ID
+          example: "wxid_user123456"
+        nickname:
+          type: string
+          description: 昵称
+          example: "张三"
+        remark:
+          type: string
+          description: 备注名
+          example: "张总"
+        avatar:
+          type: string
+          description: 头像路径
+          example: "/path/to/avatar.jpg"
+
+    Chatroom:
+      type: object
+      description: 群聊信息
+      properties:
+        roomname:
+          type: string
+          description: 群聊房间名
+          example: "123456@chatroom"
+        displayname:
+          type: string
+          description: 群聊显示名称
+          example: "工作群"
+        member_count:
+          type: integer
+          description: 群成员数量
+          example: 50
+
+    Session:
+      type: object
+      description: 会话信息
+      properties:
+        talker:
+          type: string
+          description: 聊天对象标识符
+          example: "filehelper"
+        displayname:
+          type: string
+          description: 显示名称
+          example: "文件传输助手"
+        last_message:
+          type: string
+          description: 最后一条消息
+          example: "今天的工作计划"
+        last_time:
+          type: integer
+          description: 最后消息时间
+          example: 1726787654
+        message_count:
+          type: integer
+          description: 消息数量
+          example: 1250
+
+    MediaInfo:
+      type: object
+      description: 多媒体文件信息
+      properties:
+        id:
+          type: string
+          description: 文件ID
+          example: "595f549d393e960a64b9a4883a6dd1fe"
+        type:
+          type: string
+          description: 文件类型
+          example: "image/jpeg"
+        size:
+          type: integer
+          description: 文件大小（字节）
+          example: 765432
+        path:
+          type: string
+          description: 文件路径
+          example: "/data/msg/attach/.../image.dat"
+
+    Error:
+      type: object
+      description: 错误响应
+      properties:
+        error:
+          type: string
+          description: 错误信息
+          example: "参数验证失败"
+        code:
+          type: string
+          description: 错误代码
+          example: "INVALID_PARAMETER"
+        details:
+          type: string
+          description: 详细错误信息
+          example: "talker参数为必需参数"
+
+  responses:
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    
+    BadRequest:
+      description: 请求参数错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    
+    InternalServerError:
+      description: 服务器内部错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  parameters:
+    LimitParam:
+      name: limit
+      in: query
+      description: 返回数量限制
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 1000
+        default: 100
+    
+    OffsetParam:
+      name: offset
+      in: query
+      description: 分页偏移量
+      schema:
+        type: integer
+        minimum: 0
+        default: 0

@@ -1,0 +1,36 @@
+{
+  "name": "wechatlog-mcp-server",
+  "version": "1.0.0",
+  "description": "WeChat Chatlog MCP Server - 直接下载微信聊天媒体文件到本地",
+  "main": "wechatlog-mcp-server.js",
+  "bin": {
+    "wechatlog-mcp": "./wechatlog-mcp-server.js"
+  },
+  "scripts": {
+    "start": "node wechatlog-mcp-server.js",
+    "test": "./test-chatlog-mcp.sh",
+    "install": "node install.js"
+  },
+  "keywords": [
+    "mcp",
+    "wechat",
+    "chatlog",
+    "claude",
+    "model-context-protocol"
+  ],
+  "author": "Chatlog MCP Team",
+  "license": "MIT",
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "dependencies": {},
+  "devDependencies": {},
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/wechatlog-mcp-server.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yourusername/wechatlog-mcp-server/issues"
+  },
+  "homepage": "https://github.com/yourusername/wechatlog-mcp-server#readme"
+}
