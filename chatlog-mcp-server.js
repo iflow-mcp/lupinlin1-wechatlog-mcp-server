@@ -227,7 +227,7 @@ const tools = [
         },
         format: {
           type: "string",
-          description: "输出格式（json、csv、纯文本）",
+          description: "输出格式（json、csv、纯文本，建议csv）",
         },
       },
     },
@@ -250,7 +250,7 @@ const tools = [
         },
         format: {
           type: "string",
-          description: "输出格式（json、csv、纯文本）",
+          description: "输出格式（json、csv、纯文本，建议csv）",
         },
       },
     },
@@ -270,7 +270,7 @@ const tools = [
         },
         format: {
           type: "string",
-          description: "输出格式（json、csv、纯文本）",
+          description: "输出格式（json、csv、纯文本，建议csv）",
         },
       },
     },
@@ -669,7 +669,7 @@ rl.on("line", async (line) => {
   }
 });
 
-// 发送初始化消息
+// 发送初始化消息到Claude Code
 sendMessage({
   jsonrpc: "2.0",
   method: "initialize",
@@ -677,7 +677,7 @@ sendMessage({
     protocolVersion: "2024-11-05",
     capabilities: {},
     clientInfo: {
-      name: "wechatlog-mcp-client",
+      name: "chatlog-mcp-server",
       version: "1.0.0",
     },
   },
