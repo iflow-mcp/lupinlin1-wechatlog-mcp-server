@@ -7,9 +7,11 @@ const http = require("http");
 const { spawn } = require("child_process");
 const readline = require("readline");
 
-// Chatlog MCP Server - 简化版本
+// Chatlog MCP Server
 const CHATLOG_BASE_URL =
   process.env.CHATLOG_BASE_URL || "http://127.0.0.1:5030";
+const DEFAULT_DOWNLOAD_DIR =
+  process.env.DEFAULT_DOWNLOAD_DIR || "/tmp/chatlog-downloads";
 
 // 文件下载辅助函数
 // 创建目录（如果不存在）
@@ -17,6 +19,26 @@ function ensureDirectoryExists(filePath) {
   const dir = path.dirname(filePath);
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
+  }
+}
+
+// 解析相对路径为绝对URL
+function resolveUrl(baseUrl, relativeUrl) {
+  try {
+    if (relativeUrl.startsWith('http://') || relativeUrl.startsWith('https://')) {
+      return relativeUrl; // 已经是绝对URL
+    }
+    
+    const baseObj = new URL(baseUrl);
+    if (relativeUrl.startsWith('/')) {
+      // 相对于根路径的绝对路径
+      return `${baseObj.protocol}//${baseObj.host}${relativeUrl}`;
+    } else {
+      // 相对路径
+      return new URL(relativeUrl, baseUrl).href;
+    }
+  } catch (error) {
+    throw new Error(`Invalid URL resolution: ${error.message}`);
   }
 }
 
@@ -30,7 +52,8 @@ async function downloadFileToLocal(url, savePath) {
       if (response.statusCode === 302 || response.statusCode === 301) {
         const redirectUrl = response.headers.location;
         if (redirectUrl) {
-          downloadFileToLocal(redirectUrl, savePath)
+          const absoluteUrl = resolveUrl(url, redirectUrl);
+          downloadFileToLocal(absoluteUrl, savePath)
             .then(resolve)
             .catch(reject);
           return;
@@ -419,7 +442,17 @@ async function handleToolCall(name, args) {
 
     case "downloadImage":
       try {
-        const imgSaveDir = args.saveDir || ".";
+        // 处理保存目录，优先使用参数，其次使用环境变量默认值
+        let imgSaveDir;
+        if (args.saveDir) {
+          if (!path.isAbsolute(args.saveDir)) {
+            throw new Error("saveDir 必须是绝对路径");
+          }
+          imgSaveDir = args.saveDir;
+        } else {
+          imgSaveDir = DEFAULT_DOWNLOAD_DIR;
+        }
+        
         const imgFileName = args.fileName || `image_${args.id}.jpg`;
         const imgFullPath = path.resolve(imgSaveDir, imgFileName);
         const downloadUrl = `${CHATLOG_BASE_URL}/image/${args.id}`;
@@ -438,13 +471,23 @@ async function handleToolCall(name, args) {
           type: "image",
           imageId: args.id,
           error: `图片下载失败: ${error.message}`,
-          fallbackCommand: `curl -L "${CHATLOG_BASE_URL}/image/${args.id}" -o "${args.saveDir || '.'}/${args.fileName || 'image.jpg'}"`
+          fallbackCommand: `curl -L "${CHATLOG_BASE_URL}/image/${args.id}" -o "${args.saveDir || DEFAULT_DOWNLOAD_DIR}/${args.fileName || 'image.jpg'}"`
         };
       }
 
     case "downloadVoice":
       try {
-        const voiceSaveDir = args.saveDir || ".";
+        // 处理保存目录，优先使用参数，其次使用环境变量默认值
+        let voiceSaveDir;
+        if (args.saveDir) {
+          if (!path.isAbsolute(args.saveDir)) {
+            throw new Error("saveDir 必须是绝对路径");
+          }
+          voiceSaveDir = args.saveDir;
+        } else {
+          voiceSaveDir = DEFAULT_DOWNLOAD_DIR;
+        }
+        
         const voiceFileName = args.fileName || `voice_${args.id}.mp3`;
         const voiceFullPath = path.resolve(voiceSaveDir, voiceFileName);
         const downloadUrl = `${CHATLOG_BASE_URL}/voice/${args.id}`;
@@ -463,13 +506,23 @@ async function handleToolCall(name, args) {
           type: "voice",
           voiceId: args.id,
           error: `语音下载失败: ${error.message}`,
-          fallbackCommand: `curl "${CHATLOG_BASE_URL}/voice/${args.id}" -o "${args.saveDir || '.'}/${args.fileName || 'voice.mp3'}"`
+          fallbackCommand: `curl "${CHATLOG_BASE_URL}/voice/${args.id}" -o "${args.saveDir || DEFAULT_DOWNLOAD_DIR}/${args.fileName || 'voice.mp3'}"`
         };
       }
 
     case "downloadVideo":
       try {
-        const videoSaveDir = args.saveDir || ".";
+        // 处理保存目录，优先使用参数，其次使用环境变量默认值
+        let videoSaveDir;
+        if (args.saveDir) {
+          if (!path.isAbsolute(args.saveDir)) {
+            throw new Error("saveDir 必须是绝对路径");
+          }
+          videoSaveDir = args.saveDir;
+        } else {
+          videoSaveDir = DEFAULT_DOWNLOAD_DIR;
+        }
+        
         const videoFileName = args.fileName || `video_${args.id}.mp4`;
         const videoFullPath = path.resolve(videoSaveDir, videoFileName);
         const downloadUrl = `${CHATLOG_BASE_URL}/video/${args.id}`;
@@ -488,13 +541,23 @@ async function handleToolCall(name, args) {
           type: "video",
           videoId: args.id,
           error: `视频下载失败: ${error.message}`,
-          fallbackCommand: `curl -L "${CHATLOG_BASE_URL}/video/${args.id}" -o "${args.saveDir || '.'}/${args.fileName || 'video.mp4'}"`
+          fallbackCommand: `curl -L "${CHATLOG_BASE_URL}/video/${args.id}" -o "${args.saveDir || DEFAULT_DOWNLOAD_DIR}/${args.fileName || 'video.mp4'}"`
         };
       }
 
     case "downloadFile":
       try {
-        const fileSaveDir = args.saveDir || ".";
+        // 处理保存目录，优先使用参数，其次使用环境变量默认值
+        let fileSaveDir;
+        if (args.saveDir) {
+          if (!path.isAbsolute(args.saveDir)) {
+            throw new Error("saveDir 必须是绝对路径");
+          }
+          fileSaveDir = args.saveDir;
+        } else {
+          fileSaveDir = DEFAULT_DOWNLOAD_DIR;
+        }
+        
         const fileFileName = args.fileName || `file_${args.id}`;
         const fileFullPath = path.resolve(fileSaveDir, fileFileName);
         const downloadUrl = `${CHATLOG_BASE_URL}/file/${args.id}`;
@@ -513,7 +576,7 @@ async function handleToolCall(name, args) {
           type: "file",
           fileId: args.id,
           error: `文件下载失败: ${error.message}`,
-          fallbackCommand: `curl -L "${CHATLOG_BASE_URL}/file/${args.id}" -o "${args.saveDir || '.'}/${args.fileName || 'file_' + args.id}"`
+          fallbackCommand: `curl -L "${CHATLOG_BASE_URL}/file/${args.id}" -o "${args.saveDir || DEFAULT_DOWNLOAD_DIR}/${args.fileName || 'file_' + args.id}"`
         };
       }
 

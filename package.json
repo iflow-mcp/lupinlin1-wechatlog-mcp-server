@@ -1,13 +1,13 @@
 {
-  "name": "wechatlog-mcp-server",
+  "name": "chatlog-mcp",
   "version": "1.0.0",
-  "description": "WeChat Chatlog MCP Server - 直接下载微信聊天媒体文件到本地",
-  "main": "wechatlog-mcp-server.js",
+  "description": "Chatlog MCP Server - 直接下载微信聊天媒体文件到本地",
+  "main": "chatlog-mcp-server.js",
   "bin": {
-    "wechatlog-mcp": "./wechatlog-mcp-server.js"
+    "chatlog-mcp": "./chatlog-mcp-server.js"
   },
   "scripts": {
-    "start": "node wechatlog-mcp-server.js",
+    "start": "node chatlog-mcp-server.js",
     "test": "./test-chatlog-mcp.sh",
     "install": "node install.js"
   },

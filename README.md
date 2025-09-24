@@ -1,9 +1,9 @@
-# WeChat Chatlog MCP Server
+# Chatlog MCP Server
 
 [![Node.js Version](https://img.shields.io/badge/node-%3E%3D16.0.0-brightgreen.svg)](https://nodejs.org/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-一个专为 Claude Code CLI 设计的 WeChat 聊天记录 MCP 服务器，支持直接下载微信聊天中的媒体文件到本地存储。
+一个专为 Claude Code CLI 设计的聊天记录 MCP 服务器，支持直接下载微信聊天中的媒体文件到本地存储。
 
 ## ✨ 主要特性
 
@@ -51,15 +51,21 @@ node install.js
 1. 编辑 `.env` 文件：
 ```bash
 CHATLOG_BASE_URL=http://127.0.0.1:5030
+DEFAULT_DOWNLOAD_DIR=/tmp/chatlog-downloads  # 默认下载目录（绝对路径）
 PERPLEXITY_API_KEY=your_perplexity_api_key_here  # 可选
 ```
+
+**注意**: `DEFAULT_DOWNLOAD_DIR` 必须是绝对路径，例如：
+- Linux/macOS: `/home/user/downloads`
+- macOS: `/Users/username/Downloads` 
+- Windows: `C:\Users\username\Downloads`
 
 2. 确保 Chatlog API 服务运行在指定地址
 
 ### 注册到 Claude
 
 ```bash
-claude mcp add wechatlog node wechatlog-mcp-server.js
+claude mcp add chatlog node chatlog-mcp-server.js
 ```
 
 ## 📚 使用方法
@@ -98,8 +104,8 @@ claude mcp list
 ## 📁 项目结构
 
 ```
-wechatlog-mcp-server/
-├── wechatlog-mcp-server.js    # 主服务器文件
+chatlog-mcp/
+├── chatlog-mcp-server.js    # 主服务器文件
 ├── package.json              # 项目配置
 ├── install.js               # Node.js 安装脚本
 ├── install.sh               # Linux/macOS 安装脚本
@@ -118,15 +124,14 @@ wechatlog-mcp-server/
 | 变量名 | 说明 | 默认值 | 必需 |
 |--------|------|--------|------|
 | `CHATLOG_BASE_URL` | Chatlog API 服务地址 | `http://127.0.0.1:5030` | ✅ |
+| `DEFAULT_DOWNLOAD_DIR` | 默认下载目录 | `/tmp/chatlog-downloads` | ❌ |
 | `PERPLEXITY_API_KEY` | Perplexity API 密钥 | - | ❌ |
 
 ### 下载目录
 
-媒体文件将下载到以下目录：
-- 图片: `./downloads/images/`
-- 语音: `./downloads/voice/`
-- 视频: `./downloads/videos/`
-- 文件: `./downloads/files/`
+如果未指定 `saveDir` 参数，媒体文件将下载到 `DEFAULT_DOWNLOAD_DIR` 环境变量指定的目录：
+- 默认目录: `/tmp/chatlog-downloads/`
+- 也可指定任意绝对路径作为 `saveDir` 参数
 
 ## 🧪 测试
 
@@ -155,10 +160,16 @@ mcp__wechatlog__queryChatLog({
 
 ### 下载最新图片
 ```javascript
-// 下载图片到指定目录
+// 下载图片到指定目录（可选，如不指定将使用环境变量中的默认目录）
 mcp__wechatlog__downloadImage({
   id: "595f549d393e960a64b9a4883a6dd1fe",
-  saveDir: "./my-downloads",
+  saveDir: "/Users/username/Downloads",  // 可选，绝对路径
+  fileName: "my-image.jpg"
+})
+
+// 或使用默认目录
+mcp__wechatlog__downloadImage({
+  id: "595f549d393e960a64b9a4883a6dd1fe",
   fileName: "my-image.jpg"
 })
 ```
@@ -180,8 +191,8 @@ mcp__wechatlog__getContactList({
 
 ```bash
 # 克隆项目
-git clone https://github.com/yourusername/wechatlog-mcp-server.git
-cd wechatlog-mcp-server
+git clone https://github.com/LupinLin1/chatlog-mcp-server.git
+cd chatlog-mcp-server
 
 # 安装依赖（无外部依赖）
 npm install
@@ -204,8 +215,8 @@ npm start
 
 ## 🤝 支持
 
-- 🐛 **问题反馈**: [GitHub Issues](https://github.com/yourusername/wechatlog-mcp-server/issues)
-- 💬 **讨论交流**: [GitHub Discussions](https://github.com/yourusername/wechatlog-mcp-server/discussions)
+- 🐛 **问题反馈**: [GitHub Issues](https://github.com/LupinLin1/chatlog-mcp-server/issues)
+- 💬 **讨论交流**: [GitHub Discussions](https://github.com/LupinLin1/chatlog-mcp-server/discussions)
 - 📧 **邮件联系**: your-email@example.com
 
 ## 🔗 相关链接

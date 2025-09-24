@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 
-console.log('🔧 正在安装 WeChat Chatlog MCP Server...');
+console.log('🔧 正在安装 Chatlog MCP Server...');
 
 // 检查Node.js版本
 const nodeVersion = process.version;
@@ -49,8 +49,8 @@ console.log('✅ 安装完成！');
 console.log('');
 console.log('📋 使用说明:');
 console.log('1. 确保 Chatlog API 服务运行在 http://127.0.0.1:5030');
-console.log('2. 配置 .env 文件中的必要参数');
+console.log('2. 配置 .env 文件中的必要参数（包括默认下载目录）');
 console.log('3. 运行测试: npm test');
-console.log('4. 注册到Claude: claude mcp add wechatlog node wechatlog-mcp-server.js');
+console.log('4. 注册到Claude: claude mcp add chatlog node chatlog-mcp-server.js');
 console.log('');
 console.log('🔗 更多信息请查看 README.md');

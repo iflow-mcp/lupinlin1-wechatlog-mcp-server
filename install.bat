@@ -1,5 +1,5 @@
 @echo off
-echo 🚀 开始安装 WeChat Chatlog MCP Server...
+echo 🚀 开始安装 Chatlog MCP Server...
 
 REM 检查Node.js
 node --version >nul 2>&1
@@ -39,9 +39,9 @@ echo ✅ 安装完成！
 echo.
 echo 📋 下一步操作:
 echo 1. 确保 Chatlog API 服务运行在 http://127.0.0.1:5030
-echo 2. 编辑 .env 文件配置必要参数
+echo 2. 编辑 .env 文件配置必要参数（包括默认下载目录）
 echo 3. 运行测试: test-chatlog-mcp.sh
-echo 4. 注册到Claude: claude mcp add wechatlog node wechatlog-mcp-server.js
+echo 4. 注册到Claude: claude mcp add chatlog node chatlog-mcp-server.js
 echo.
 echo 🔗 详细说明请查看 README.md
 pause
