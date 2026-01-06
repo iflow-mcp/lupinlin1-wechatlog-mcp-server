@@ -40,7 +40,7 @@ PERPLEXITY_API_KEY=your_perplexity_api_key_here
 
 // 设置文件权限
 if (process.platform !== 'win32') {
-  fs.chmodSync('wechatlog-mcp-server.js', '755');
+  fs.chmodSync('chatlog-mcp-server.js', '755');
   fs.chmodSync('test-chatlog-mcp.sh', '755');
   console.log('🔐 设置执行权限');
 }

@@ -1,5 +1,5 @@
 {
-  "name": "chatlog-mcp",
+  "name": "@iflow-mcp/lupinlin1-wechatlog-mcp-server",
   "version": "1.0.0",
   "description": "Chatlog MCP Server - 直接下载微信聊天媒体文件到本地",
   "main": "chatlog-mcp-server.js",
